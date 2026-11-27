@@ -81,7 +81,7 @@ p{margin:0}
 main{max-width:1240px;margin:0 auto;padding:8px 16px calc(96px + env(safe-area-inset-bottom,0px))}
 main.narrow{max-width:780px}
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line2);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center;gap:4px}
-.tabs button{flex:1;max-width:150px;border:0;background:none;border-radius:10px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.74rem;color:var(--mute)}
+.tabs button{flex:1;min-width:0;max-width:150px;border:0;background:none;border-radius:10px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.74rem;color:var(--mute)}
 .tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tabs button[aria-current="page"]{color:var(--accent);background:var(--soft)}
 @media (min-width:900px){
@@ -236,6 +236,46 @@ table.g{border-collapse:collapse;width:100%;font-size:.82rem;font-variant-numeri
 .hist .sel{box-shadow:inset 0 0 0 1px var(--ink)}
 .hist-x{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;font-size:.64rem;color:var(--mute);text-align:center;margin-top:4px}
 .hist-x .ok{color:var(--done);font-weight:700}
+
+/* календарь */
+.calendar-layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(280px,.8fr);gap:16px;align-items:start;margin-top:14px}
+.calendar-layout>.card{min-width:0;margin-top:0}
+.cal-toolbar{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.cal-month-nav{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
+.cal-month-nav h2{margin:0;flex:1;text-transform:capitalize}
+.cal-weekdays,.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal-weekdays{margin-bottom:4px}
+.cal-weekdays span{text-align:center;color:var(--mute);font-size:.72rem;font-weight:600;padding:3px 0}
+.cal-day{display:flex;flex-direction:column;gap:4px;min-width:0;min-height:82px;padding:6px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);box-shadow:none;text-align:left}
+.cal-day:hover{background:var(--card2)}
+.cal-day[aria-pressed="true"]{background:var(--soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.cal-day.outside{background:var(--card2);color:var(--mute)}
+.cal-day.today .cal-num{color:var(--accent-ink);font-weight:700}
+.cal-day-top{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.cal-num{font-family:var(--head);font-size:1rem;line-height:1.1;font-variant-numeric:tabular-nums}
+.cal-count{font-size:.66rem;color:var(--mute);font-variant-numeric:tabular-nums}
+.cal-items{display:grid;gap:2px;min-width:0}
+.cal-item{display:flex;align-items:center;gap:4px;min-width:0;font-size:.68rem;line-height:1.3}
+.cal-item i{width:6px;height:6px;border-radius:50%;background:var(--cc);flex:none}
+.cal-item span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cal-item.done span{color:var(--mute);text-decoration:line-through}
+.cal-more{font-size:.64rem;color:var(--mute);line-height:1.3}
+.cal-day-card .card-h{align-items:flex-start}
+.cal-day-card .card-h h2{line-height:1.25}
+.cal-day-card .card-h h2::first-letter{text-transform:uppercase}
+.cal-day-count{margin:-2px 0 8px;color:var(--mute);font-size:.84rem}
+.cal-day-card .tasks{margin-top:0}
+@media (max-width:999px){.calendar-layout{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:520px){
+  .cal-weekdays,.cal-grid{gap:3px}
+  .cal-day{min-height:64px;padding:5px 3px;gap:4px}
+  .cal-day-top{justify-content:center}
+  .cal-count{font-size:.62rem}
+  .cal-item{justify-content:center}
+  .cal-item span,.cal-more{display:none}
+}
+@media (max-width:380px){.tabs{gap:1px;padding-inline:4px}.tabs button{font-size:.66rem;padding-inline:1px}}
+@media (max-width:360px){.cal-count{display:none}}
 
 /* категории и настройки */
 .crow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px var(--sep) var(--line2)}
@@ -452,6 +492,7 @@ button,a,input,select,summary,label{touch-action:manipulation}
     <span class="brand">Every Day<i>.</i></span><span class="tag" id="demoTag" hidden>демо</span>
     <nav class="topnav" aria-label="Разделы">
       <button type="button" data-tab="home">Сводка</button>
+      <button type="button" data-tab="calendar">Календарь</button>
       <button type="button" data-tab="week">Неделя</button>
       <button type="button" data-tab="cats">Категории</button>
       <button type="button" data-tab="set">Настройки</button>
@@ -467,6 +508,7 @@ button,a,input,select,summary,label{touch-action:manipulation}
 
 <nav class="tabs" aria-label="Разделы">
   <button type="button" data-tab="home"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="16" rx="1"/><rect x="14" y="4" width="7" height="7" rx="1"/><rect x="14" y="15" width="7" height="5" rx="1"/></svg>Сводка</button>
+  <button type="button" data-tab="calendar"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h.01M12 14h.01M16 14h.01"/></svg>Календарь</button>
   <button type="button" data-tab="week"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Неделя</button>
   <button type="button" data-tab="cats"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Категории</button>
   <button type="button" data-tab="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Настройки</button>
@@ -606,6 +648,12 @@ const pad = n => String(n).padStart(2, '0');
 const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return iso(d); };
+const monthStart = s => { const d = parse(s); d.setDate(1); return iso(d); };
+const addMonths = (s, n) => {
+  const d = parse(s), day = d.getDate(), month = new Date(d.getFullYear(), d.getMonth() + n, 1);
+  month.setDate(Math.min(day, new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()));
+  return iso(month);
+};
 const today = () => iso(new Date());
 const weekStart = s => addDays(s, -((parse(s).getDay() + 6) % 7));
 const wdIdx = s => (parse(s).getDay() + 6) % 7;
@@ -835,8 +883,8 @@ function reviewTarget() {
 }
 
 /* ================= интерфейс ================= */
-const V = { tab: 'home', day: today(), week: weekStart(today()), sel: null, editCat: null, followToday: true, newRep: null, rv: null, hideReview: false };
-{ const h = location.hash.slice(1); if (['home', 'week', 'cats', 'set'].includes(h)) V.tab = h; }
+const V = { tab: 'home', day: today(), calMonth: today(), week: weekStart(today()), sel: null, editCat: null, followToday: true, newRep: null, rv: null, hideReview: false };
+{ const h = location.hash.slice(1); if (['home', 'calendar', 'week', 'cats', 'set'].includes(h)) V.tab = h; }
 
 const catOpts = sel => `<option value="">Без категории</option>` + cats().map(c => `<option value="${c.id}"${c.id === sel ? ' selected' : ''}>${esc(catLabel(c))}</option>`).join('');
 const wdChips = (sel, act) => WD.map((w, i) => `<button type="button" data-act="${act}" data-wd="${i}" aria-pressed="${sel.includes(i)}">${w}</button>`).join('');
@@ -1017,6 +1065,58 @@ function renderHome() {
     <div class="dash-col dash-today">${todayCol()}</div>
     <div class="dash-col dash-week">${weekCol()}</div>
     <div class="dash-col dash-tasks">${tasksCol()}</div>
+  </div>`;
+}
+
+/* ---------- Календарь ---------- */
+function renderCalendar() {
+  const monthDate = parse(V.calMonth || V.day), year = monthDate.getFullYear(), monthIndex = monthDate.getMonth();
+  const first = iso(new Date(year, monthIndex, 1)), last = iso(new Date(year, monthIndex + 1, 0));
+  const start = weekStart(first), end = addDays(weekStart(last), 6), month = first;
+  const days = [];
+  for (let d = start; d <= end; d = addDays(d, 1)) days.push(d);
+  const monthLabel = monthDate.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' });
+  const currentMonth = monthStart(today());
+  const selected = V.day, tasks = dayTasks(selected).sort((a, b) => (a.done - b.done) || (a.created || 0) - (b.created || 0));
+  const monthTasks = new Map(days.map(d => [d, dayTasks(d).sort((a, b) => (a.done - b.done) || (a.created || 0) - (b.created || 0))]));
+  const cells = days.map(d => {
+    const dayList = monthTasks.get(d) || [], count = dayList.length;
+    const countLabel = count ? `${count} ${plural(count, 'задача', 'задачи', 'задач')}` : 'нет задач';
+    const taskNames = dayList.slice(0, 2).map(t => t.title).filter(Boolean).join(', ');
+    const ariaPreview = taskNames ? `${taskNames}${count > 2 ? `, ещё ${count - 2}` : ''}` : '';
+    const preview = dayList.slice(0, 2).map(t => {
+      const c = catById(t.cat);
+      return `<span class="cal-item${t.done ? ' done' : ''}" style="--cc:var(--${catColor(c)})"><i aria-hidden="true"></i><span>${esc(t.title)}</span></span>`;
+    }).join('');
+    const more = count > 2 ? `<span class="cal-more">+${count - 2} ещё</span>` : '';
+    const cls = ['cal-day', d.slice(0, 7) !== month.slice(0, 7) ? 'outside' : '', d === today() ? 'today' : ''].filter(Boolean).join(' ');
+    return `<button type="button" class="${cls}" data-act="calday" data-d="${d}" aria-pressed="${d === selected}"${d === today() ? ' aria-current="date"' : ''} aria-label="${esc(fmtLong(d))}, ${countLabel}${ariaPreview ? ', задачи: ' + esc(ariaPreview) : ''}">
+      <span class="cal-day-top"><span class="cal-num">${parse(d).getDate()}</span>${count ? `<span class="cal-count">${count}</span>` : ''}</span>
+      <span class="cal-items">${preview}${more}</span></button>`;
+  }).join('');
+  const selectedCount = tasks.length ? `${tasks.filter(t => !t.done).length} из ${tasks.length} не выполнено` : 'Задач пока нет';
+  return `
+  <div class="head"><h1 class="grow">Календарь</h1></div>
+  <div class="calendar-layout">
+    <section class="card" aria-label="Календарь по месяцам">
+      <div class="cal-toolbar">
+        <div class="cal-month-nav">
+          <button class="icon" type="button" data-act="calprev" aria-label="Предыдущий месяц">‹</button>
+          <h2>${esc(monthLabel)}</h2>
+          <button class="icon" type="button" data-act="calnext" aria-label="Следующий месяц">›</button>
+        </div>
+        <button class="ghost" type="button" data-act="caltoday"${monthStart(first) === currentMonth ? ' hidden' : ''}>Сегодня</button>
+      </div>
+      <div class="cal-weekdays" aria-hidden="true">${WD.map(w => `<span>${w}</span>`).join('')}</div>
+      <div class="cal-grid" id="calendarGrid" aria-label="${esc(monthLabel)}">${cells}</div>
+    </section>
+    <section class="card cal-day-card" aria-labelledby="calDayTitle">
+      <div class="card-h"><h2 id="calDayTitle">${esc(fmtLong(selected))}</h2>
+        <button class="primary" type="button" data-act="caladd" data-d="${selected}" aria-label="Добавить задачу — ${esc(fmtLong(selected))}"><span aria-hidden="true">+</span> Добавить задачу</button>
+      </div>
+      <p class="cal-day-count">${selectedCount}</p>
+      ${tasks.length ? `<ul class="tasks">${tasks.map(t => taskHTML(t, selected)).join('')}</ul>` : '<p class="empty">На этот день пока нет задач.</p>'}
+    </section>
   </div>`;
 }
 
@@ -1366,13 +1466,13 @@ function updateTitle() {
   document.title = r ? `▶ ${clock((Date.now() - r.run) / 1000)} · ${r.title}` : 'Every Day';
 }
 function render() {
-  const html = V.tab === 'week' ? renderWeek() : V.tab === 'cats' ? renderCats() : V.tab === 'set' ? renderSet() : V.tab === 'review' && V.rv ? renderReview() : renderHome();
+  const html = V.tab === 'calendar' ? renderCalendar() : V.tab === 'week' ? renderWeek() : V.tab === 'cats' ? renderCats() : V.tab === 'set' ? renderSet() : V.tab === 'review' && V.rv ? renderReview() : renderHome();
   $('#view').className = ['cats', 'set', 'review'].includes(V.tab) ? 'narrow' : '';
   $('#view').innerHTML = html;
   document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-current', b.dataset.tab === (V.tab === 'review' ? 'week' : V.tab) ? 'page' : 'false'));
   renderTop();
 }
-function go(tab) { V.tab = tab; history.replaceState(null, '', '#' + tab); render(); window.scrollTo(0, 0); }
+function go(tab) { if (tab === 'calendar') V.calMonth = V.day; V.tab = tab; history.replaceState(null, '', '#' + tab); render(); window.scrollTo(0, 0); }
 function applyTheme() {
   const h = document.documentElement;
   if (S.theme === 'system') delete h.dataset.theme; else h.dataset.theme = S.theme;
@@ -1450,6 +1550,7 @@ const TOUR = [
   { title: 'Это Every Day', text: 'Ты заранее решаешь, сколько часов в неделю отдать каждой теме, а приложение показывает, сколько сделано и где отстаёшь. Пройдёмся по основным местам, это минута.' },
   { tab: 'home', sel: '#weekSum', title: 'Сводка', text: 'Главный экран: сегодня, неделя и задачи рядом. Кольца показывают, какая доля плана уже сделана, а отметка на кольце — сколько должно быть к сегодняшнему дню.' },
   { tab: 'cats', sel: '[data-tab="cats"]', title: 'Категории', text: 'Твои большие темы: английский, CP, матан. Задачи и план привязываются к ним. Здесь же цвет, значок или своё фото, и тип цели: «не меньше» или «не больше» для лимитов.' },
+  { tab: 'calendar', sel: '#calendarGrid', title: 'Календарь', text: 'Открой любой день, чтобы увидеть его задачи. Кнопка «+ Добавить задачу» создаст задачу именно на выбранную дату.' },
   { tab: 'week', sel: 'main .strip', title: 'Дни недели', text: 'Нажми на день, чтобы сделать его главным (вдвое больше часов), обычным или выходным. Если день сорвался, отметь пропуск: его часы уйдут в недобор.' },
   { tab: 'week', sel: '#planCard', title: 'План на неделю', text: 'Впиши, сколько часов хочешь на каждую категорию. «Автоплан» распределит их сам: по приоритетам, своим процентам или точным часам.' },
   { tab: 'week', sel: '#histCard', title: 'История и серия', text: 'Сколько процентов плана сделано за последние 12 недель. Зелёная неделя с ✓ — план выполнен полностью; подряд такие недели дают серию 🔥.' },
@@ -1516,6 +1617,11 @@ view.addEventListener('click', async e => {
     case 'dprev': V.day = addDays(V.day, -1); V.followToday = false; return render();
     case 'dnext': V.day = addDays(V.day, 1); V.followToday = false; return render();
     case 'dtoday': V.day = today(); V.followToday = true; return render();
+    case 'calprev': V.calMonth = addMonths(V.calMonth || V.day, -1); V.day = addMonths(V.day, -1); V.followToday = V.day === today(); return render();
+    case 'calnext': V.calMonth = addMonths(V.calMonth || V.day, 1); V.day = addMonths(V.day, 1); V.followToday = V.day === today(); return render();
+    case 'caltoday': V.calMonth = today(); V.day = today(); V.followToday = true; return render();
+    case 'calday': V.day = b.dataset.d; V.calMonth = V.day; V.followToday = V.day === today(); return render();
+    case 'caladd': V.day = b.dataset.d || V.day; V.calMonth = V.day; V.followToday = V.day === today(); return openTask(null);
     case 'kind': setDay(b.dataset.d || V.day, { kind: b.dataset.k }); return render();
     case 'skip': { const d = b.dataset.d || V.day; setDay(d, { skip: !skipped(d) }); return render(); }
     case 'goweek': V.week = weekStart(V.day); return go('week');
