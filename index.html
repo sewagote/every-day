@@ -239,7 +239,8 @@ table.g{border-collapse:collapse;width:100%;font-size:.82rem;font-variant-numeri
 
 /* календарь */
 .calendar-layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(280px,.8fr);gap:16px;align-items:start;margin-top:14px}
-.calendar-layout>.card{min-width:0;margin-top:0}
+.calendar-layout>.card,.cal-day-stack>.card{min-width:0;margin-top:0}
+.cal-day-stack{display:grid;gap:16px;min-width:0}
 .cal-toolbar{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 .cal-month-nav{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
 .cal-month-nav h2{margin:0;flex:1;text-transform:capitalize}
@@ -263,6 +264,28 @@ table.g{border-collapse:collapse;width:100%;font-size:.82rem;font-variant-numeri
 .cal-day-card .card-h{align-items:flex-start}
 .cal-day-card .card-h h2{line-height:1.25}
 .cal-day-card .card-h h2::first-letter{text-transform:uppercase}
+.cal-stat-grid{display:grid;gap:4px}
+.cal-stat-row{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+.cal-stat-row:first-child{border-top:0;padding-top:0}
+.cal-stat-ring{flex:none}
+.cal-stat-detail{display:grid;gap:3px;min-width:0}
+.cal-stat-name{display:flex;align-items:center;gap:7px;min-width:0;font-weight:600}
+.cal-stat-name .cal-stat-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cal-stat-value{color:var(--mute);font-size:.84rem;font-variant-numeric:tabular-nums}
+.cal-session-section{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.cal-session-section h3{margin:0 0 6px;font-size:.96rem}
+.cal-session-list{list-style:none;margin:0;padding:0}
+.cal-session-list li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.cal-session-list li:first-child{border-top:0}
+.cal-session-info{display:grid;gap:2px;min-width:0}
+.cal-session-time{display:flex;align-items:center;gap:7px;font-variant-numeric:tabular-nums}
+.cal-session-title{display:flex;align-items:center;gap:6px;min-width:0;color:var(--mute);font-size:.84rem}
+.cal-session-title>span:nth-child(2){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cal-session-source{font-size:.72rem;white-space:nowrap}
+.cal-session-duration{font-size:.86rem;font-variant-numeric:tabular-nums}
+.cal-session-live{color:var(--accent-ink);font-size:.74rem;font-weight:600}
+.cal-session-more summary{margin-top:7px;color:var(--accent-ink);cursor:pointer;font-size:.88rem;font-weight:600}
+.cal-session-empty{margin-top:4px}
 .cal-day-count{margin:-2px 0 8px;color:var(--mute);font-size:.84rem}
 .cal-day-card .tasks{margin-top:0}
 @media (max-width:999px){.calendar-layout{grid-template-columns:minmax(0,1fr)}}
@@ -462,6 +485,7 @@ input.dlg-title:focus-visible{outline:none;box-shadow:0 2px 0 var(--accent)}
 .tones{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .tone{display:flex;align-items:center;gap:7px;border:1px solid var(--line2);background:var(--card);border-radius:999px;padding:5px 12px 5px 6px;font-size:.86rem}
 .tone i{width:18px;height:18px;border-radius:50%;flex:none}
+.tone-default i{border:1px solid var(--line2);background:linear-gradient(135deg,var(--card) 0 44%,var(--default-accent) 44% 56%,var(--card) 56%)}
 .tone[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);font-weight:600}
 
 /* ---------- доступность и сенсорные экраны (по чек-листу UI UX Pro Max) ---------- */
@@ -636,7 +660,7 @@ button,a,input,select,summary,label{touch-action:manipulation}
 // демо-режим: index.html?demo или файл demo.html. Отдельное хранилище, готовые данные, без синхронизации
 const DEMO = new URLSearchParams(location.search).has('demo') || document.documentElement.dataset.demo === '1';
 const KEY = DEMO ? 'everyday-demo' : 'everyday-v2', SKEY = DEMO ? 'everyday-demo-settings' : 'everyday-settings', FILE = 'every-day.json';
-const COLL = ['cats', 'tasks', 'weeks', 'days', 'logs', 'recur'];
+const COLL = ['cats', 'tasks', 'weeks', 'days', 'logs', 'sessions', 'recur'];
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
@@ -679,6 +703,7 @@ const parseHours = v => { const x = parseFloat(String(v).replace(',', '.')); ret
    cats  — категории (mode: 'min' — цель «не меньше», 'max' — лимит «не больше»)
    tasks — задачи; log = {дата: секунды}; run = момент запуска таймера
    logs  — время без задачи (быстрые кнопки и ручной ввод)
+   sessions — точные интервалы новых таймерных и ручных занятий
    recur — шаблоны повторяющихся задач; экземпляр дня имеет id «шаблон:дата»
    weeks — план недели {plan: {категория: минуты}, reviewed}
    days  — тип дня и пропуск */
@@ -688,7 +713,7 @@ const KN = { main: 'Главный', normal: 'Обычный', off: 'Выход�
 const W = { main: 2, normal: 1, off: 0 }; // вес дня: главный получает вдвое больше часов, выходной — ноль
 const GUARD_MS = 3 * 3600e3;              // через сколько спрашивать, не забыт ли таймер
 
-const blank = () => ({ v: 2, cats: {}, tasks: {}, weeks: {}, days: {}, logs: {}, recur: {}, tpl: { kinds: ['normal', 'normal', 'normal', 'normal', 'normal', 'normal', 'off'], u: 0 }, ap: { total: 0, w: [1, 2, 3], cats: {}, u: 0 } });
+const blank = () => ({ v: 2, cats: {}, tasks: {}, weeks: {}, days: {}, logs: {}, sessions: {}, recur: {}, tpl: { kinds: ['normal', 'normal', 'normal', 'normal', 'normal', 'normal', 'off'], u: 0 }, ap: { total: 0, w: [1, 2, 3], cats: {}, u: 0 } });
 function load() {
   try { const x = JSON.parse(localStorage.getItem(KEY)); if (x && x.v === 2) return Object.assign(blank(), x); } catch (e) {}
   return blank(); // категорий по умолчанию нет: пользователь заводит свои
@@ -706,7 +731,7 @@ function demoData() {
   const d = blank(), td = today(), ws = weekStart(td), u = 1000;
   const C = [['en', 'Английский', 'c1', '🗣️', 'min'], ['cp', 'CP', 'c2', '💻', 'min'], ['mat', 'Матан', 'c3', '🧮', 'min'], ['games', 'Игры', 'c4', '🎮', 'max']];
   C.forEach(([id, name, color, emoji, mode], i) => { d.cats[id] = { id, name, color, emoji, mode, order: i + 1, u }; });
-  const log = (cat, day, min) => { const id = 'l-' + cat + '-' + day; d.logs[id] = { id, cat, day, sec: min * 60, u }; };
+  const log = (cat, day, min, from, to) => { const id = 'l-' + cat + '-' + day; d.logs[id] = { id, cat, day, sec: min * 60, ...(from && to ? { from, to } : {}), u }; };
   // прошлые 6 недель: одни выполнены, другие нет — чтобы были история и серия
   const share = [0.7, 0.85, 0.6, 1.05, 1.1, 1.0];
   share.forEach((k, j) => {
@@ -729,11 +754,20 @@ function demoData() {
   if (past(5)) { log('cp', addDays(ws, 5), 60); log('games', addDays(ws, 5), 120); }
   T('t9', 'Present Perfect: таблица', 'en', td, 0, 0);
   T('t10', 'Разобрать задачу с префиксными суммами', 'cp', td, 0, 0);
+  const session = (id, task, from, to) => {
+    const span = intervalTimes(td, from, to), t = d.tasks[task], sec = (span.end - span.start) / 1000;
+    t.log[td] = (t.log[td] || 0) + sec;
+    d.sessions[id] = { id, task, start: span.start, end: span.end, source: 'timer', u };
+  };
+  session('demo-s1', 't9', '09:00', '09:45'); session('demo-s2', 't9', '10:15', '10:45');
+  session('demo-s3', 't10', '11:10', '11:55'); session('demo-s4', 't10', '14:10', '15:10');
+  session('demo-s5', 't10', '16:00', '16:30');
+  log('mat', td, 35, '13:00', '13:35');
   d.recur.r1 = { id: 'r1', title: 'Слова, 20 штук', cat: 'en', days: [0, 2, 4], start: addDays(ws, -14), created: u, u };
   d.recur.r2 = { id: 'r2', title: 'Задача дня на Codeforces', cat: 'cp', days: [0, 1, 2, 3, 4, 5, 6], start: addDays(ws, -14), created: u, u };
   return d;
 }
-let S = Object.assign({ theme: 'system', token: '', gist: '', last: 0, lastCat: '' }, (() => { try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; } })());
+let S = Object.assign({ theme: 'system', accent: '', tone: 'sand', token: '', gist: '', last: 0, lastCat: '' }, (() => { try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; } })());
 const saveS = () => localStorage.setItem(SKEY, JSON.stringify(S));
 
 const touch = o => { o.u = Date.now(); return o; };
@@ -820,6 +854,17 @@ function spanByDay(start, end) {
   }
   return out;
 }
+function intervalTimes(day, from, to) {
+  const at = (d, value) => { const [h, m] = value.split(':').map(Number); d.setHours(h, m, 0, 0); return d; };
+  const start = at(parse(day), from), end = at(parse(day), to);
+  if (end <= start) end.setDate(end.getDate() + 1);
+  return { start: start.getTime(), end: end.getTime() };
+}
+function recordSession(task, start, end, source) {
+  if (!task || end <= start) return;
+  const id = uid();
+  D.sessions[id] = touch({ id, task: task.id, start, end, source });
+}
 const runningTask = () => live('tasks').find(t => t.run);
 const taskSecOn = (t, day) => ((t.log && t.log[day]) || 0) + (t.run ? spanByDay(t.run, Date.now())[day] || 0 : 0);
 const taskTotal = t => sumv(t.log || {}) + (t.run ? (Date.now() - t.run) / 1000 : 0);
@@ -836,8 +881,12 @@ function facts(days) { // {дата: {категория|'none': секунды}
 function stopTimer(t, end) {
   if (!t.run) return;
   end = Math.min(end || Date.now(), Date.now());
+  const start = t.run;
   const log = { ...(t.log || {}) };
-  if (end > t.run) for (const [d, s] of Object.entries(spanByDay(t.run, end))) log[d] = Math.round((log[d] || 0) + s);
+  if (end > start) {
+    for (const [d, s] of Object.entries(spanByDay(start, end))) log[d] = Math.round((log[d] || 0) + s);
+    recordSession(t, start, end, 'timer');
+  }
   t.log = log; t.run = 0; t.ack = 0; touch(t);
 }
 function toggleTimer(id) {
@@ -1069,6 +1118,56 @@ function renderHome() {
 }
 
 /* ---------- Календарь ---------- */
+function calendarSessions(day) {
+  const first = parse(day).getTime(), after = parse(addDays(day, 1)).getTime(), rows = [];
+  const add = (id, task, start, end, source, running) => {
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return;
+    const from = Math.max(start, first), to = Math.min(end, after);
+    if (to <= from) return;
+    rows.push({ id, name: task.title, cat: task.cat, source, from: hhmm(from), to: hhmm(to), start: from, sec: (to - from) / 1000, running });
+  };
+  for (const s of live('sessions')) {
+    const task = D.tasks[s.task];
+    if (task && !task.del) add(s.id, task, s.start, s.end, s.source || 'timer', false);
+  }
+  const now = Date.now();
+  for (const task of live('tasks')) if (task.run) add('running-' + task.id, task, task.run, now, 'timer', true);
+  for (const log of live('logs')) {
+    if (log.day !== day || !log.from || !log.to) continue;
+    const span = intervalTimes(day, log.from, log.to), category = catById(log.cat);
+    rows.push({ id: 'manual-' + log.id, name: category ? category.name : 'Без категории', cat: log.cat, source: 'manual', from: log.from, to: log.to, start: span.start, sec: log.sec, running: false });
+  }
+  return rows.sort((a, b) => a.start - b.start);
+}
+function calendarSessionRows(rows) {
+  return `<ul class="cal-session-list">${rows.map(row => {
+    const cat = catById(row.cat);
+    return `<li><div class="cal-session-info"><span class="cal-session-time"><b>${esc(row.from)}–${esc(row.to)}</b>${row.running ? '<span class="cal-session-live">Идёт</span>' : ''}</span>
+      <span class="cal-session-title">${catDot(cat)}<span>${esc(row.name)}</span><span class="cal-session-source">${row.source === 'timer' ? 'таймер' : 'вручную'}</span></span></div><b class="cal-session-duration">${hm(row.sec)}</b></li>`;
+  }).join('')}</ul>`;
+}
+function renderCalendarStats(day) {
+  const actual = facts([day])[day] || {}, target = targets(weekStart(day))[day] || {}, total = sumv(actual);
+  const rows = cats().filter(c => (target[c.id] || 0) > 0 || (actual[c.id] || 0) > 0).map(c => ({ cat: c, id: c.id }));
+  if ((actual.none || 0) > 0) rows.push({ cat: null, id: 'none' });
+  const categories = rows.map(({ cat, id }) => {
+    const value = actual[id] || 0, goal = cat ? target[id] || 0 : 0, planned = goal > 0;
+    const fraction = planned ? value / goal : total ? value / total : 0;
+    const share = total ? pctTxt(value, total) : '0%';
+    const label = cat ? cat.name : 'Без категории';
+    const basis = planned ? `${hmm(value)} из ${hmm(goal)} по плану · ${pctTxt(value, goal)}` : `${hmm(value)} · ${share} времени за день`;
+    const accessible = planned ? `${label}: ${hmm(value)} из ${hmm(goal)} по плану` : `${label}: ${hmm(value)}, ${share} от времени за день`;
+    return `<div class="cal-stat-row">${ring(fraction, catColor(cat), 58, { text: hmm(value), fs: 11, over: planned && value > goal, label: accessible })}
+      <div class="cal-stat-detail"><span class="cal-stat-name">${catDot(cat)}<span class="cal-stat-label">${esc(label)}</span></span><span class="cal-stat-value">${basis}</span></div></div>`;
+  }).join('');
+  const sessions = calendarSessions(day), visible = sessions.slice(0, 4), more = sessions.slice(4);
+  const sessionView = sessions.length
+    ? calendarSessionRows(visible) + (more.length ? `<details class="cal-session-more"><summary>Показать все (${sessions.length})</summary>${calendarSessionRows(more)}</details>` : '')
+    : `<p class="empty cal-session-empty">Точные интервалы появятся после новых занятий по таймеру или записей «от—до».</p>`;
+  return `<section class="card cal-stats-card" aria-labelledby="calStatsTitle"><div class="card-h"><h2 id="calStatsTitle">Статистика дня</h2><span class="mute sm">${hmm(total)} всего</span></div>
+    ${categories ? `<div class="cal-stat-grid">${categories}</div>` : '<p class="empty">На этот день план не задан и учтённого времени пока нет.</p>'}
+    <div class="cal-session-section"><h3>Занятия</h3>${sessionView}<p class="mute sm cal-session-note">Старые таймерные суммы учитываются в кольцах, но не содержат точных интервалов.</p></div></section>`;
+}
 function renderCalendar() {
   const monthDate = parse(V.calMonth || V.day), year = monthDate.getFullYear(), monthIndex = monthDate.getMonth();
   const first = iso(new Date(year, monthIndex, 1)), last = iso(new Date(year, monthIndex + 1, 0));
@@ -1110,13 +1209,15 @@ function renderCalendar() {
       <div class="cal-weekdays" aria-hidden="true">${WD.map(w => `<span>${w}</span>`).join('')}</div>
       <div class="cal-grid" id="calendarGrid" aria-label="${esc(monthLabel)}">${cells}</div>
     </section>
-    <section class="card cal-day-card" aria-labelledby="calDayTitle">
-      <div class="card-h"><h2 id="calDayTitle">${esc(fmtLong(selected))}</h2>
-        <button class="primary" type="button" data-act="caladd" data-d="${selected}" aria-label="Добавить задачу — ${esc(fmtLong(selected))}"><span aria-hidden="true">+</span> Добавить задачу</button>
-      </div>
-      <p class="cal-day-count">${selectedCount}</p>
-      ${tasks.length ? `<ul class="tasks">${tasks.map(t => taskHTML(t, selected)).join('')}</ul>` : '<p class="empty">На этот день пока нет задач.</p>'}
-    </section>
+    <div class="cal-day-stack">${renderCalendarStats(selected)}
+      <section class="card cal-day-card" aria-labelledby="calDayTitle">
+        <div class="card-h"><h2 id="calDayTitle">${esc(fmtLong(selected))}</h2>
+          <button class="primary" type="button" data-act="caladd" data-d="${selected}" aria-label="Добавить задачу — ${esc(fmtLong(selected))}"><span aria-hidden="true">+</span> Добавить задачу</button>
+        </div>
+        <p class="cal-day-count">${selectedCount}</p>
+        ${tasks.length ? `<ul class="tasks">${tasks.map(t => taskHTML(t, selected)).join('')}</ul>` : '<p class="empty">На этот день пока нет задач.</p>'}
+      </section>
+    </div>
   </div>`;
 }
 
@@ -1357,7 +1458,10 @@ function renderSet() {
       <div class="seg" role="group" aria-label="Тема">${[['system', 'Авто'], ['light', 'Светлая'], ['dark', 'Тёмная']].map(([v, n]) => `<button type="button" data-theme-set="${v}" aria-pressed="${S.theme === v}">${n}</button>`).join('')}</div>
     </div>
     <p class="mute sm">Шрифты и цвета. Выбор хранится на этом устройстве.</p>
-    ${toneChips() ? `<h3>Оттенок</h3>${toneChips()}<h3>Другие варианты</h3>` : ''}
+    <h3>Акцентный цвет</h3>
+    <p class="mute sm">Палитра применяется сразу ко всем вариантам оформления. «По умолчанию» вернёт цвет выбранного стиля.</p>
+    <div class="accent-list">${accentChoices()}</div>
+    <h3>Другие варианты</h3>
     <div class="looks">${lookCards()}</div>
   </section>
 
@@ -1478,31 +1582,67 @@ function applyTheme() {
   if (S.theme === 'system') delete h.dataset.theme; else h.dataset.theme = S.theme;
   const look = S.look || 'notion';
   if (look !== 'paper') h.dataset.look = look; else delete h.dataset.look;
-  h.dataset.tone = S.tone || 'sand';
+  h.dataset.tone = 'sand';
+  const accent = TONES.find(x => x.id === S.accent);
+  const dark = S.theme === 'dark' || (S.theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  if (accent) {
+    h.style.setProperty('--accent', dark ? accent.dark : accent.sw);
+    h.style.setProperty('--accent-ink', dark ? accent.darkInk : accent.ink);
+    h.style.setProperty('--soft', dark ? accent.darkSoft : accent.soft);
+    h.style.setProperty('--on-accent', dark ? accent.darkOn : accent.on);
+  } else {
+    ['--accent', '--accent-ink', '--soft', '--on-accent'].forEach(k => h.style.removeProperty(k));
+  }
 }
 /* ---------- варианты оформления ---------- */
 const LOOKS = [
-  { id: 'notion', name: 'Как Notion', note: 'Inter, тёплый белый фон, песочный акцент. По умолчанию, есть оттенки', sw: ['#FBFAF7', '#97634C', '#37352F'], font: '"Inter", sans-serif' },
-  { id: 'paper', name: 'Бумажный', note: 'Lora и Onest. Крем, графит, терракота', sw: ['#F4EEE3', '#B04D31', '#2B2A26'], font: '"Lora", serif' },
-  { id: 'strict', name: 'Строгий', note: 'IBM Plex Sans. Тёплый серый и тёмно-синий, прямые углы, без декора', sw: ['#F3F2EF', '#1F3A5F', '#1B1B19'], font: '"IBM Plex Sans", sans-serif' },
-  { id: 'editorial', name: 'Журнальный', note: 'PT Serif и Golos Text. Белая бумага, чёрный текст, красный акцент', sw: ['#FAF8F4', '#B4232C', '#121212'], font: '"PT Serif", serif' },
-  { id: 'linear', name: 'Как Linear', note: 'Inter. Холодный серый и индиго, плотно и точно', sw: ['#F7F8F9', '#5E6AD2', '#17181A'], font: '"Inter", sans-serif' },
-  { id: 'things', name: 'Как Things', note: 'Системный шрифт. Мягкие скруглённые карточки, синий акцент', sw: ['#F2F5F7', '#2369DB', '#303336'], font: 'system-ui, sans-serif' }
+  { id: 'notion', name: 'Как Notion', note: 'Inter, тёплый белый фон, песочный акцент. По умолчанию', sw: ['#FBFAF7', '#97634C', '#37352F'], darkAccent: '#BA8566', font: '"Inter", sans-serif' },
+  { id: 'paper', name: 'Бумажный', note: 'Lora и Onest. Крем, графит, терракота', sw: ['#F4EEE3', '#B04D31', '#2B2A26'], darkAccent: '#E07856', font: '"Lora", serif' },
+  { id: 'strict', name: 'Строгий', note: 'IBM Plex Sans. Тёплый серый и тёмно-синий, прямые углы, без декора', sw: ['#F3F2EF', '#1F3A5F', '#1B1B19'], darkAccent: '#8DAEDD', font: '"IBM Plex Sans", sans-serif' },
+  { id: 'editorial', name: 'Журнальный', note: 'PT Serif и Golos Text. Белая бумага, чёрный текст, красный акцент', sw: ['#FAF8F4', '#B4232C', '#121212'], darkAccent: '#E5484D', font: '"PT Serif", serif' },
+  { id: 'linear', name: 'Как Linear', note: 'Inter. Холодный серый и индиго, плотно и точно', sw: ['#F7F8F9', '#5E6AD2', '#17181A'], darkAccent: '#7C85F2', font: '"Inter", sans-serif' },
+  { id: 'things', name: 'Как Things', note: 'Системный шрифт. Мягкие скруглённые карточки, синий акцент', sw: ['#F2F5F7', '#2369DB', '#303336'], darkAccent: '#5C9CF5', font: 'system-ui, sans-serif' }
 ];
-const lookCards = () => LOOKS.map(l => `<button type="button" class="look" data-look-set="${l.id}" aria-pressed="${(S.look || 'notion') === l.id}">
-  <span class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="aa" style="font-family:${l.font}">Аа 52%</span><span class="sw3">${l.sw.map(c => `<i style="background:${c}"></i>`).join('')}</span></span>
-  <b>${l.name}</b><small>${l.note}</small></button>`).join('');
-const TONES = [{ id: 'sand', name: 'Песок', sw: '#97634C' }, { id: 'blue', name: 'Синий', sw: '#0075DE' }, { id: 'graphite', name: 'Графит', sw: '#37352F' }, { id: 'sage', name: 'Шалфей', sw: '#448361' }, { id: 'plum', name: 'Лаванда', sw: '#8B60AB' }, { id: 'orange', name: 'Апельсин', sw: '#B85C0B' }];
-const toneChips = () => (S.look || 'notion') !== 'notion' ? '' : `<div class="tones" role="group" aria-label="Оттенок">${TONES.map(t => `<button type="button" class="tone" data-tone-set="${t.id}" aria-pressed="${(S.tone || 'sand') === t.id}"><i style="background:${t.sw}"></i>${t.name}</button>`).join('')}</div>`;
+const TONES = [
+  { id: 'sand', name: 'Песок', sw: '#97634C', ink: '#8A5A44', soft: '#F4EEEA', on: '#FFFFFF', dark: '#BA8566', darkInk: '#CC9E82', darkSoft: '#33281F', darkOn: '#191512' },
+  { id: 'blue', name: 'Синий', sw: '#0075DE', ink: '#0062BA', soft: '#E6F3FE', on: '#FFFFFF', dark: '#2E8FEA', darkInk: '#5AA7EE', darkSoft: '#1B2D40', darkOn: '#08131F' },
+  { id: 'graphite', name: 'Графит', sw: '#37352F', ink: '#37352F', soft: '#F1F1EF', on: '#FFFFFF', dark: '#E6E6E5', darkInk: '#F2F2F1', darkSoft: '#2F2F2F', darkOn: '#191919' },
+  { id: 'sage', name: 'Шалфей', sw: '#448361', ink: '#3A7154', soft: '#EDF3EC', on: '#FFFFFF', dark: '#4DAB79', darkInk: '#6CC08F', darkSoft: '#1F3328', darkOn: '#0F1A14' },
+  { id: 'plum', name: 'Лаванда', sw: '#8B60AB', ink: '#7A519A', soft: '#F6F3F9', on: '#FFFFFF', dark: '#A97BDB', darkInk: '#BE9BE6', darkSoft: '#2C2338', darkOn: '#120B1A' },
+  { id: 'orange', name: 'Апельсин', sw: '#B85C0B', ink: '#9C4E09', soft: '#FBECDD', on: '#FFFFFF', dark: '#DE8B4A', darkInk: '#E9A36E', darkSoft: '#3A2A1B', darkOn: '#1A120B' }
+];
+const accentById = id => TONES.find(t => t.id === id);
+const accentColor = t => S.theme === 'dark' || (S.theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches) ? t.dark : t.sw;
+if (!S.accent && S.tone && S.tone !== 'sand' && accentById(S.tone)) S.accent = S.tone;
+if (S.tone && S.tone !== 'sand') { S.tone = 'sand'; saveS(); }
+const lookCards = () => LOOKS.map(l => {
+  const swatches = [...l.sw]; if (accentById(S.accent)) swatches[1] = accentColor(accentById(S.accent));
+  return `<button type="button" class="look" data-look-set="${l.id}" aria-pressed="${(S.look || 'notion') === l.id}">
+    <span class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="aa" style="font-family:${l.font}">Аа 52%</span><span class="sw3">${swatches.map(c => `<i style="background:${c}"></i>`).join('')}</span></span>
+    <b>${l.name}</b><small>${l.note}</small></button>`;
+}).join('');
+const accentChoices = () => {
+  const look = LOOKS.find(l => l.id === (S.look || 'notion')) || LOOKS[0];
+  const defaultAccent = S.theme === 'dark' || (S.theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches) ? look.darkAccent : look.sw[1];
+  return `<div class="tones" role="group" aria-label="Цвет акцента">
+  <button type="button" class="tone tone-default" data-accent-set="" aria-pressed="${!accentById(S.accent)}"><i aria-hidden="true" style="--default-accent:${defaultAccent}"></i>По умолчанию</button>
+  ${TONES.map(t => `<button type="button" class="tone" data-accent-set="${t.id}" aria-pressed="${S.accent === t.id}"><i aria-hidden="true" style="background:${accentColor(t)}"></i>${t.name}</button>`).join('')}
+</div>`;
+};
+const accentScheme = window.matchMedia('(prefers-color-scheme: dark)');
+const refreshSystemAccent = () => { if (S.theme === 'system' && S.accent) applyTheme(); };
+if (accentScheme.addEventListener) accentScheme.addEventListener('change', refreshSystemAccent); else accentScheme.addListener(refreshSystemAccent);
 function paintLooks() {
-  const tn = $('#toneList'); if (tn) tn.innerHTML = toneChips();
+  document.querySelectorAll('.accent-list').forEach(el => { el.innerHTML = accentChoices(); });
   const el = $('#lookList'); if (el) el.innerHTML = lookCards();
   document.querySelectorAll('[data-theme-set]').forEach(b => b.setAttribute('aria-pressed', S.theme === b.dataset.themeSet));
   document.querySelectorAll('[data-look-set]').forEach(b => b.setAttribute('aria-pressed', (S.look || 'notion') === b.dataset.lookSet));
 }
 document.addEventListener('click', e => {
-  const l = e.target.closest('[data-look-set]'), t = e.target.closest('[data-theme-set]'), tn = e.target.closest('[data-tone-set]');
-  if (l) S.look = l.dataset.lookSet; else if (t) S.theme = t.dataset.themeSet; else if (tn) S.tone = tn.dataset.toneSet; else return;
+  const l = e.target.closest('[data-look-set]'), t = e.target.closest('[data-theme-set]'), a = e.target.closest('[data-accent-set]');
+  if (l) S.look = l.dataset.lookSet; else if (t) S.theme = t.dataset.themeSet;
+  else if (a) { if (a.dataset.accentSet) S.accent = a.dataset.accentSet; else delete S.accent; S.tone = 'sand'; }
+  else return;
   saveS(); applyTheme(); paintLooks();
   if (!$('#lookPanel') || $('#lookPanel').hidden) render();
 });
@@ -1887,16 +2027,18 @@ tform.addEventListener('input', e => { if (e.target.name === 'min' && e.target.v
 tdlg.addEventListener('close', () => {
   if (tdlg.returnValue !== 'save') return;
   const day = tform.day.value || V.day, from = tform.from.value, to = tform.to.value;
-  let sec = 0, extra = {};
+  let sec = 0, extra = {}, span = null;
   if (from && to) {
-    const a = +from.slice(0, 2) * 60 + +from.slice(3), b = +to.slice(0, 2) * 60 + +to.slice(3);
-    sec = ((b - a + 1440) % 1440) * 60; extra = { from, to };
+    span = intervalTimes(day, from, to);
+    sec = (span.end - span.start) / 1000; extra = { from, to };
   } else sec = (parseInt(tform.min.value, 10) || 0) * 60;
   if (sec <= 0) return toast('Укажи время: «с — по» или минуты');
   const v = tform.target.value;
   if (v.startsWith('t:')) {
     const t = realize(getTask(v.slice(2))); if (!t) return;
-    t.log = { ...(t.log || {}) }; t.log[day] = (t.log[day] || 0) + sec; touch(t); save(); render();
+    t.log = { ...(t.log || {}) }; t.log[day] = (t.log[day] || 0) + sec;
+    if (span) recordSession(t, span.start, span.end, 'manual');
+    touch(t); save(); render();
     return toast(`${t.title}: +${hm(sec)}`);
   }
   addLog(v.slice(2), day, sec, extra);
@@ -2136,7 +2278,8 @@ if (DEMO) { // в демо — плавающая панель, чтобы бы�
   document.body.insertAdjacentHTML('beforeend', `<button id="lookFab" type="button" aria-expanded="false" aria-controls="lookPanel">Оформление</button>
   <div id="lookPanel" hidden><div class="card-h"><h2 style="font-size:1.05rem">Вариант оформления</h2><button class="icon" type="button" id="lookClose" aria-label="Закрыть">✕</button></div>
   <div class="seg" role="group" aria-label="Тема"><button type="button" data-theme-set="light">Светлая</button><button type="button" data-theme-set="dark">Тёмная</button><button type="button" data-theme-set="system">Авто</button></div>
-  <div id="toneList"></div>
+  <p class="mute sm">Акцент применяется ко всем вариантам оформления.</p>
+  <div class="accent-list">${accentChoices()}</div>
   <div class="looks" id="lookList"></div></div>`);
   $('#lookFab').onclick = () => { const pn = $('#lookPanel'); pn.hidden = !pn.hidden; $('#lookFab').setAttribute('aria-expanded', !pn.hidden); paintLooks(); };
   $('#lookClose').onclick = () => { $('#lookPanel').hidden = true; $('#lookFab').setAttribute('aria-expanded', 'false'); };

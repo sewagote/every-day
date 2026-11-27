@@ -22,6 +22,8 @@ The app supports six appearance presets and light/dark themes. New UI uses the e
 
 Rules: use CSS variables rather than new literal colours. Calendar category markers use the existing `--c1` … `--c8` category palette.
 
+Appearance preference: the user can select one of the existing six accent swatches as a global override across all appearance presets. Clearing the override restores the active preset's authored accent. Light and dark values keep the selected hue while meeting contrast needs.
+
 ## 3. Typography
 
 | Role | Token / value | Usage |
@@ -39,6 +41,7 @@ The application can swap its typography through the existing appearance presets.
 - Existing responsive breakpoints are 520px, 700px, 900px, 1000px and 1100px.
 - The document owns vertical scrolling. The sticky header and mobile bottom navigation remain app-shell regions; calendar content has no nested scroll area.
 - New region: `Layout: Calendar - show a month of dates alongside the selected day's tasks -> dense-grid (https://github.com/changeroa/StyleGallery/blob/main/patterns/grid-repetition/dense-grid.md); scroll owner: document; avoid nested scrollbars and shrinking the seven weekday columns below readable date controls.`
+- New region: `Layout: Calendar selected-day statistics and tasks - stack the day summary above its task list in the detail rail -> stack (https://github.com/changeroa/StyleGallery/blob/main/patterns/stacking/stack.md); scroll owner: document; avoid a third column and nested scroll regions; reveal session entries beyond the first four with an explicit control.`
 
 ## 5. Components
 
@@ -59,6 +62,13 @@ The application can swap its typography through the existing appearance presets.
 - **Accessibility**: each date button has a full date and task count in its accessible name; `aria-pressed` marks selection and `aria-current="date"` marks today. The add action names the target date. The complete task list remains in reading order below the calendar on narrow screens.
 - **Motion**: no new animation; respect the global reduced-motion rule.
 - **Layout**: dense seven-column grid; selected-day detail sits beside it on wide screens and below it on narrow screens. The document owns scrolling.
+
+### Calendar day statistics and sessions
+- **Structure**: a standalone statistics card sits above the selected day's task card. Category rings show tracked time against that category's daily target, or the category's share of tracked time when it has no daily target. Session rows show exact intervals where available.
+- **Variants**: no plan or no time, plan without tracked time, populated categories, four visible sessions, expanded session history.
+- **Accessibility**: rings have text alternatives with category, time and basis; “Показать все” expands the remaining session list without changing the reading order.
+- **Data constraint**: existing timer records contain daily totals only, so historic timer sessions cannot show start and end times. Keep their totals in the rings and show exact time intervals only for existing manual interval records and newly captured sessions.
+- **Layout**: the statistics and task cards form one vertical stack in the selected-day detail rail; the document remains the only scroll owner.
 
 ## 6. Motion & Interaction
 
